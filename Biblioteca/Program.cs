@@ -89,6 +89,7 @@ internal static class Program
         usuarioService.AgregarUsuario(usuario2);
         prestamoService.AgregarPrestamo(new Prestamo(1, libro1, usuario1, DateTime.Today.AddDays(-5), DateTime.Today.AddDays(9)));
         prestamoService.AgregarPrestamo(new Prestamo(2, libro2, usuario2, DateTime.Today.AddDays(-20), DateTime.Today.AddDays(-6), DateTime.Today.AddDays(-5), EstadoPrestamo.Devuelto));
+        prestamoService.AgregarPrestamo(new Prestamo(3, libro2, usuario1, DateTime.Today.AddDays(-18), DateTime.Today.AddDays(-4), null, EstadoPrestamo.Vencido));
 
         Console.WriteLine("\n--- Búsquedas ---");
         Console.WriteLine($"Libro por ISBN: {libroService.BuscarPorIsbn("978-0307474728")?.Titulo ?? "No encontrado"}");
