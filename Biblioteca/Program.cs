@@ -1,4 +1,5 @@
 using Biblioteca.Models;
+using Biblioteca.Services;
 using System;
 
 internal static class Program
@@ -15,8 +16,8 @@ internal static class Program
         {
             Console.Clear();
             Console.WriteLine("=== SISTEMA DE GESTIÓN DE BIBLIOTECA ===");
-            Console.WriteLine("1. Libros\n2. Usuarios\n3. Préstamos\n4. Búsquedas y reportes\n5. Guardar / Cargar datos\n6. Salir\n7. Demostración de modelos");
-            switch (ReadOption("Seleccione una opción", 1, 7))
+            Console.WriteLine("1. Libros\n2. Usuarios\n3. Préstamos\n4. Búsquedas y reportes\n5. Guardar / Cargar datos\n6. Salir\n7. Demostración de modelos\n8. Demostración de servicios y colecciones");
+            switch (ReadOption("Seleccione una opción", 1, 8))
             {
                 case 1: ShowBooksMenu(); break;
                 case 2: ShowUsersMenu(); break;
@@ -25,6 +26,7 @@ internal static class Program
                 case 5: ShowPersistenceMenu(); break;
                 case 6: salir = ConfirmExitAndSave(); break;
                 case 7: ShowModelExamples(); break;
+                case 8: ShowServicesExample(); break;
             }
         }
         Console.WriteLine("Gracias por utilizar el sistema. Hasta pronto.");
@@ -65,6 +67,50 @@ internal static class Program
         Console.WriteLine($"Validación Estado: {prestamo.Estado}");
         Console.WriteLine($"Validación EstaVencido(): {prestamo.EstaVencido()}");
         Console.WriteLine($"Validación DiasTranscurridos(): {prestamo.DiasTranscurridos()}");
+        WaitForUser();
+    }
+
+    private static void ShowServicesExample()
+    {
+        Console.Clear();
+        Console.WriteLine("=== SERVICIOS Y COLECCIONES ===");
+
+        var libroService = new LibroService();
+        var usuarioService = new UsuarioService();
+        var prestamoService = new PrestamoService();
+
+        var libro1 = new Libro(1, "Cien años de soledad", "Gabriel García Márquez", "978-0307474728", 1967, "Novela", false);
+        var libro2 = new Libro(2, "El principito", "Antoine de Saint-Exupéry", "978-0156012195", 1943, "Fábula");
+        var usuario1 = new Usuario(1, "Ana Pérez", "10203040", "ana@example.com", "3001234567");
+        var usuario2 = new Usuario(2, "Luis Gómez", "50607080", "luis@example.com", "3109876543", false);
+        libroService.AgregarLibro(libro1);
+        libroService.AgregarLibro(libro2);
+        usuarioService.AgregarUsuario(usuario1);
+        usuarioService.AgregarUsuario(usuario2);
+        prestamoService.AgregarPrestamo(new Prestamo(1, libro1, usuario1, DateTime.Today.AddDays(-5), DateTime.Today.AddDays(9)));
+        prestamoService.AgregarPrestamo(new Prestamo(2, libro2, usuario2, DateTime.Today.AddDays(-20), DateTime.Today.AddDays(-6), DateTime.Today.AddDays(-5), EstadoPrestamo.Devuelto));
+
+        Console.WriteLine("\n--- Búsquedas ---");
+        Console.WriteLine($"Libro por ISBN: {libroService.BuscarPorIsbn("978-0307474728")?.Titulo ?? "No encontrado"}");
+        Console.WriteLine($"Usuario por documento: {usuarioService.BuscarPorDocumento("10203040")?.Nombre ?? "No encontrado"}");
+        Console.WriteLine($"Préstamo por estado Activo: {prestamoService.BuscarPorEstado(EstadoPrestamo.Activo).Count}");
+
+        Console.WriteLine("\n--- Ordenaciones ---");
+        Console.WriteLine("Libros por título: " + string.Join(", ", libroService.ObtenerOrdenadosPorTitulo().Select(libro => libro.Titulo)));
+        Console.WriteLine("Usuarios por nombre: " + string.Join(", ", usuarioService.ObtenerOrdenadosPorNombre().Select(usuario => usuario.Nombre)));
+        Console.WriteLine("Préstamos por vencimiento: " + string.Join(", ", prestamoService.ObtenerOrdenadosPorFechaVencimiento().Select(prestamo => prestamo.Id)));
+
+        Console.WriteLine("\n--- KPIs ---");
+        Console.WriteLine($"Libros: {libroService.ObtenerTotal()} total, {libroService.ObtenerDisponibles()} disponibles, {libroService.ObtenerPrestados()} prestados.");
+        Console.WriteLine($"Usuarios: {usuarioService.ObtenerTotal()} total, {usuarioService.ObtenerActivos()} activos, {usuarioService.ObtenerInactivos()} inactivos.");
+        Console.WriteLine($"Préstamos: {prestamoService.ObtenerTotal()} total, {prestamoService.ObtenerActivos()} activos, {prestamoService.ObtenerVencidos()} vencidos, {prestamoService.ObtenerDevueltos()} devueltos; promedio de {prestamoService.ObtenerPromedioDiasPrestamo():F1} días.");
+
+        Console.WriteLine("\n--- Array vs List ---");
+        string[] arreglo = { "Cien años de soledad", "El principito" };
+        var lista = new List<string> { "Cien años de soledad", "El principito" };
+        Console.WriteLine($"El array tiene tamaño fijo ({arreglo.Length}); List<T> permite agregar elementos dinámicamente (actual: {lista.Count}).");
+        lista.Add("Don Quijote de la Mancha");
+        Console.WriteLine($"Después de agregar: array = {arreglo.Length}, lista = {lista.Count}.");
         WaitForUser();
     }
     private static int ReadOption(string prompt, int min, int max)
