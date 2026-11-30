@@ -1,38 +1,17 @@
-ï»¿using Biblioteca.Models;
-
+using Biblioteca.Models; using Biblioteca.Repositories;
 namespace Biblioteca.Services;
-
-public class LibroService
+public class LibroService(ILibroRepository repositorio)
 {
-    private readonly List<Libro> libros = new();
-
-    public void AgregarLibro(Libro libro) => libros.Add(libro);
-
-    public bool EliminarLibro(int id)
-    {
-        Libro? libro = BuscarPorId(id);
-        return libro is not null && libros.Remove(libro);
-    }
-
-    public List<Libro> ObtenerTodos() => new(libros);
-
-    public Libro? BuscarPorId(int id) => libros.FirstOrDefault(libro => libro.Id == id);
-
-    public Libro? BuscarPorIsbn(string isbn) => libros.FirstOrDefault(libro =>
-        string.Equals(libro.ISBN, isbn, StringComparison.OrdinalIgnoreCase));
-
-    public List<Libro> BuscarPorTitulo(string titulo) => libros
-        .Where(libro => libro.Titulo.Contains(titulo, StringComparison.OrdinalIgnoreCase)).ToList();
-
-    public List<Libro> BuscarPorAutor(string autor) => libros
-        .Where(libro => libro.Autor.Contains(autor, StringComparison.OrdinalIgnoreCase)).ToList();
-
-    public List<Libro> ObtenerOrdenadosPorTitulo() => libros
-        .OrderBy(libro => libro.Titulo, StringComparer.OrdinalIgnoreCase).ToList();
-
-    public int ObtenerTotal() => libros.Count;
-
-    public int ObtenerDisponibles() => libros.Count(libro => libro.Disponible);
-
-    public int ObtenerPrestados() => libros.Count(libro => !libro.Disponible);
+    private readonly ILibroRepository _repositorio=repositorio;
+    public long AgregarLibro(Libro libro) { Validar(libro); return libro.Id==0?_repositorio.Crear(libro):(_repositorio.Actualizar(libro)?libro.Id:_repositorio.Crear(libro)); }
+    public bool EliminarLibro(int id)=>_repositorio.Eliminar(id);
+    public List<Libro> ObtenerTodos()=>_repositorio.ObtenerTodos().ToList();
+    public Libro? BuscarPorId(int id)=>_repositorio.ObtenerPorId(id);
+    public Libro? BuscarPorIsbn(string isbn)=>_repositorio.ObtenerPorIsbn(isbn);
+    public List<Libro> BuscarPorTitulo(string titulo)=>ObtenerTodos().Where(x=>x.Titulo.Contains(titulo,StringComparison.OrdinalIgnoreCase)).ToList();
+    public List<Libro> BuscarPorAutor(string autor)=>ObtenerTodos().Where(x=>x.Autor.Contains(autor,StringComparison.OrdinalIgnoreCase)).ToList();
+    public List<Libro> ObtenerOrdenadosPorTitulo()=>ObtenerTodos().OrderBy(x=>x.Titulo,StringComparer.OrdinalIgnoreCase).ToList();
+    public int ObtenerTotal()=>(int)_repositorio.Contar(); public int ObtenerDisponibles()=>(int)_repositorio.ContarDisponibles(); public int ObtenerPrestados()=>ObtenerTotal()-ObtenerDisponibles();
+    public bool Actualizar(Libro libro) { Validar(libro); return _repositorio.Actualizar(libro); }
+    private static void Validar(Libro x) { if(string.IsNullOrWhiteSpace(x.Titulo)||string.IsNullOrWhiteSpace(x.Autor)||string.IsNullOrWhiteSpace(x.ISBN)||x.AnioPublicacion<=0) throw new ArgumentException("Título, autor, ISBN y año válido son obligatorios."); }
 }
