@@ -1,35 +1,14 @@
-﻿using Biblioteca.Models;
-
+using Biblioteca.Models; using Biblioteca.Repositories;
 namespace Biblioteca.Services;
-
-public class UsuarioService
+public class UsuarioService(IUsuarioRepository repositorio)
 {
-    private readonly List<Usuario> usuarios = new();
-
-    public void AgregarUsuario(Usuario usuario) => usuarios.Add(usuario);
-
-    public bool EliminarUsuario(int id)
-    {
-        Usuario? usuario = BuscarPorId(id);
-        return usuario is not null && usuarios.Remove(usuario);
-    }
-
-    public List<Usuario> ObtenerTodos() => new(usuarios);
-
-    public Usuario? BuscarPorId(int id) => usuarios.FirstOrDefault(usuario => usuario.Id == id);
-
-    public Usuario? BuscarPorDocumento(string documento) => usuarios.FirstOrDefault(usuario =>
-        string.Equals(usuario.Documento, documento, StringComparison.OrdinalIgnoreCase));
-
-    public List<Usuario> BuscarPorNombre(string nombre) => usuarios
-        .Where(usuario => usuario.Nombre.Contains(nombre, StringComparison.OrdinalIgnoreCase)).ToList();
-
-    public List<Usuario> ObtenerOrdenadosPorNombre() => usuarios
-        .OrderBy(usuario => usuario.Nombre, StringComparer.OrdinalIgnoreCase).ToList();
-
-    public int ObtenerTotal() => usuarios.Count;
-
-    public int ObtenerActivos() => usuarios.Count(usuario => usuario.Activo);
-
-    public int ObtenerInactivos() => usuarios.Count(usuario => !usuario.Activo);
+    private readonly IUsuarioRepository _repositorio=repositorio;
+    public long AgregarUsuario(Usuario usuario) { Validar(usuario); return usuario.Id==0?_repositorio.Crear(usuario):(_repositorio.Actualizar(usuario)?usuario.Id:_repositorio.Crear(usuario)); }
+    public bool EliminarUsuario(int id)=>_repositorio.Eliminar(id); public List<Usuario> ObtenerTodos()=>_repositorio.ObtenerTodos().ToList();
+    public Usuario? BuscarPorId(int id)=>_repositorio.ObtenerPorId(id); public Usuario? BuscarPorDocumento(string d)=>_repositorio.ObtenerPorDocumento(d);
+    public List<Usuario> BuscarPorNombre(string n)=>ObtenerTodos().Where(x=>x.Nombre.Contains(n,StringComparison.OrdinalIgnoreCase)).ToList();
+    public List<Usuario> ObtenerOrdenadosPorNombre()=>ObtenerTodos().OrderBy(x=>x.Nombre,StringComparer.OrdinalIgnoreCase).ToList();
+    public int ObtenerTotal()=>ObtenerTodos().Count; public int ObtenerActivos()=>ObtenerTodos().Count(x=>x.Activo); public int ObtenerInactivos()=>ObtenerTodos().Count(x=>!x.Activo);
+    public bool Actualizar(Usuario usuario) { Validar(usuario); return _repositorio.Actualizar(usuario); }
+    private static void Validar(Usuario x) { if(string.IsNullOrWhiteSpace(x.Nombre)||string.IsNullOrWhiteSpace(x.Documento)) throw new ArgumentException("Nombre y documento son obligatorios."); }
 }
