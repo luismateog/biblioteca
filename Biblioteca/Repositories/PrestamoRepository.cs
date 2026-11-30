@@ -8,7 +8,34 @@ public sealed class PrestamoRepository(Database database) : IPrestamoRepository
     public IReadOnlyList<Prestamo> ObtenerTodos() { using var c=_database.GetConnection(); using var q=c.CreateCommand(); q.CommandText="SELECT p.id,p.libro_id,p.usuario_id,p.fecha_prestamo,p.fecha_limite,p.fecha_devolucion,p.estado,l.isbn,l.titulo,l.autor,l.anio,l.categoria,l.disponible,u.nombre,u.documento,u.correo,u.telefono,u.activo FROM prestamos p JOIN libros l ON l.id=p.libro_id JOIN usuarios u ON u.id=p.usuario_id"; using var r=q.ExecuteReader(); var xs=new List<Prestamo>(); while(r.Read()) xs.Add(Map(r)); return xs; }
     public Prestamo? ObtenerPorId(long id)=>ObtenerTodos().FirstOrDefault(x=>x.Id==id);
     public bool Actualizar(Prestamo x) { using var c=_database.GetConnection(); using var q=c.CreateCommand(); q.CommandText="UPDATE prestamos SET fecha_prestamo=$inicio,fecha_limite=$limite,fecha_devolucion=$devolucion,estado=$estado WHERE id=$id"; q.Parameters.AddWithValue("$id",x.Id); q.Parameters.AddWithValue("$inicio",Fmt(x.FechaPrestamo)); q.Parameters.AddWithValue("$limite",Fmt(x.FechaVencimiento)); q.Parameters.AddWithValue("$devolucion",x.FechaDevolucion is null?DBNull.Value:Fmt(x.FechaDevolucion.Value)); q.Parameters.AddWithValue("$estado",x.Estado.ToString()); return q.ExecuteNonQuery()>0; }
-    public bool Eliminar(long id) { using var c=_database.GetConnection(); using var q=c.CreateCommand(); q.CommandText="DELETE FROM prestamos WHERE id=$id"; q.Parameters.AddWithValue("$id",id); return q.ExecuteNonQuery()>0; }
+    public bool Eliminar(long id)
+    {
+        using var c=_database.GetConnection();
+        using var t=c.BeginTransaction();
+        try
+        {
+            using var q=c.CreateCommand();
+            q.Transaction=t;
+            q.CommandText="DELETE FROM prestamos WHERE id=$id RETURNING libro_id,estado";
+            q.Parameters.AddWithValue("$id",id);
+            using var r=q.ExecuteReader();
+            if(!r.Read()) { t.Rollback(); return false; }
+            long libroId=r.GetInt64(0);
+            bool activo=r.GetString(1)=="Activo";
+            r.Close();
+            if(activo)
+            {
+                using var u=c.CreateCommand();
+                u.Transaction=t;
+                u.CommandText="UPDATE libros SET disponible=1 WHERE id=$id";
+                u.Parameters.AddWithValue("$id",libroId);
+                if(u.ExecuteNonQuery()!=1) throw new InvalidOperationException("No se pudo liberar el libro.");
+            }
+            t.Commit();
+            return true;
+        }
+        catch { t.Rollback(); throw; }
+    }
     public long ContarActivos() { using var c=_database.GetConnection(); using var q=c.CreateCommand(); q.CommandText="SELECT COUNT(*) FROM prestamos WHERE estado='Activo'"; return (long)q.ExecuteScalar()!; }
     private static string Fmt(DateTime d)=>d.ToString("O",CultureInfo.InvariantCulture);
     private static DateTime Parse(string s)=>DateTime.Parse(s,CultureInfo.InvariantCulture,DateTimeStyles.RoundtripKind);
