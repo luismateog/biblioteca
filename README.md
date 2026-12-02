@@ -2,18 +2,19 @@
 
 ## Sobre el proyecto
 
-En esta actividad desarrollé un menú interactivo de consola en C# para simular la gestión de una biblioteca. Puedo navegar por las opciones de libros, usuarios, préstamos, búsquedas y reportes, y guardado y carga de datos. Las opciones muestran un mensaje que describe la acción seleccionada.
+Esta aplicación de consola en C# permite gestionar libros, usuarios y préstamos. Los registros se almacenan en SQLite y se conservan entre ejecuciones. El menú incluye búsquedas, reportes y estadísticas.
 
-El alcance es únicamente el menú y sus mensajes: no se crean objetos de dominio, no se administran registros reales y no se guardan datos en archivos.
+El acceso a datos se implementa con `Microsoft.Data.Sqlite` y el patrón repositorio. Los servicios aplican validaciones y consultas de negocio sobre los datos persistidos.
 
 ## Funcionalidades
 
 - Menú principal con acceso a todos los módulos.
-- Submenús para libros, usuarios, préstamos, reportes y persistencia simulada.
+- Operaciones CRUD para libros, usuarios y préstamos, con validaciones de disponibilidad y relaciones.
+- Persistencia SQLite con claves foráneas y transacciones al crear préstamos y registrar devoluciones.
+- Búsquedas, reportes y estadísticas sobre los registros almacenados.
 - Opciones para volver al menú anterior.
 - Validación de opciones numéricas y respuestas S/N.
-- Confirmación para reiniciar datos y para guardar antes de salir.
-- Funciones estáticas para las acciones; cada función imprime su mensaje descriptivo.
+- Confirmación antes de salir; los cambios se guardan automáticamente en la base de datos.
 
 ## Requisitos
 
@@ -32,8 +33,12 @@ También se puede entrar a `Biblioteca` y ejecutar `dotnet run`.
 
 ## Estructura
 
-- `Biblioteca/Program.cs`: menú, navegación, validación y funciones de mensajes.
-- `Biblioteca/Biblioteca.csproj`: configuración de la aplicación de consola.
+- `Biblioteca/Program.cs`: menú, navegación y operaciones de consola.
+- `Biblioteca/Data/Database.cs`: conexión e inicialización del esquema SQLite.
+- `Biblioteca/Models/`: entidades y estado de los préstamos.
+- `Biblioteca/Repositories/`: interfaces y persistencia SQLite.
+- `Biblioteca/Services/`: reglas de negocio, búsquedas, ordenaciones y KPIs.
+- `Biblioteca/Biblioteca.csproj`: configuración de la aplicación y dependencia SQLite.
 
 ## Git Flow
 
@@ -57,9 +62,9 @@ El módulo de usuarios incluye registro, listado, consulta, edición de datos y 
 
 El módulo de préstamos incluye creación con validaciones descriptivas, listados por estado, consulta de detalle, devolución y reglas sugeridas para eliminación.
 
-El módulo de búsquedas y reportes presenta consultas descriptivas para libros, usuarios, préstamos por usuario o libro, vencidos y resumen general.
+El módulo de búsquedas y reportes consulta libros y usuarios, y muestra préstamos por usuario o libro, vencidos y el resumen general.
 
-El menú de persistencia ofrece guardar, cargar y reiniciar con confirmación S/N; las acciones son simuladas y no leen ni escriben archivos.
+Los cambios se escriben directamente en `biblioteca.db`; la opción de guardar informa que el guardado es automático y la de cargar muestra el total de registros persistidos. El reinicio de datos no está implementado; para vaciar la base se deben eliminar primero los préstamos y luego los libros y usuarios que ya no tengan referencias.
 
 El flujo de salida pregunta si se desea guardar y solicita confirmación antes de cerrar la aplicación.
 
@@ -78,7 +83,7 @@ Al terminar, se puede cerrar el incremento con `git switch main` y `git merge --
 
 ## Alcance académico
 
-Este ejercicio practica funciones estáticas, estructuras de control, lectura de entradas y navegación por menús. Las reglas de validación de libros, usuarios y préstamos aparecen como mensajes orientativos; no se ejecutan operaciones CRUD ni persistencia real.
+Este ejercicio practica la arquitectura por capas, el patrón repositorio, ADO.NET con SQLite, consultas parametrizadas y transacciones, además de lectura de entradas y navegación por menús.
 
 ## Modelos de dominio (EV07)
 
